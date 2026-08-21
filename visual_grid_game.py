@@ -99,6 +99,7 @@ class VisualGridHuntGame:
             'grid_size': (self.width, self.height),
             'walls': list(self.walls),
             'all_food': list(self.food_positions),
+            'remaining_food': list(self.food_positions),
         
         }
 
@@ -274,6 +275,7 @@ def run_console_simulation(width=10, height=10, num_food=10, num_opponents=0, wa
     env = VisualGridHuntGame(width=width, height=height, num_food=num_food, num_opponents=num_opponents,
                              custom_walls=walls)
     agent = SearchAgent()
+    agent.active_algo = 'AStar'
 
     print("=== Console Grid Hunt Started ===")
     while not env.is_done():
@@ -295,6 +297,7 @@ class GridGameGUI:
         self.env = VisualGridHuntGame(width=width, height=height, num_food=num_food, num_opponents=num_opponents,
                                       custom_walls=walls)
         self.agent = SearchAgent()
+        self.agent.active_algo = 'AStar'
 
         # Dynamically calculate cell size so the total canvas fits nicely within a 600x600 window ceiling
         max_canvas_dim = 600

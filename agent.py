@@ -1,6 +1,7 @@
 # agent.py
 from collections import deque
 import heapq
+import math
 
 class GreedyGridAgent:
     """A simple reflex agent that follows strict condition-action rules."""
@@ -178,10 +179,10 @@ class ModelBasedAgent:
         return self.direction
 
 # this is the search agent implementation 
-# it is a problem solving agent that plans paths using bfs, dfs, and ucs. 
+# it is a problem solving agent that plans paths using bfs, dfs, ucs, and A*.
 # it is also a offline planning agent that plans paths in a static environment.
 class SearchAgent:
-    """A search agent that plans paths using BFS, DFS, and UCS."""
+    """A search agent that plans paths using BFS, DFS, UCS, and A*."""
 
     def __init__(self):
         self.plan = []
@@ -190,7 +191,7 @@ class SearchAgent:
     def sense_and_act(self, percept: dict) -> str:
         if not self.plan:
             start_pos = percept['agent_pos']
-            all_food = percept.get('all_food', [])
+            all_food = percept.get('remaining_food', percept.get('all_food', []))
             walls = set(percept.get('walls', []))
             grid_size = percept.get('grid_size', (10, 10))
 
@@ -198,7 +199,7 @@ class SearchAgent:
                 return 'Stay'
 
             # Sort food by Manhattan distance from agent to find closest target
-            sorted_food = sorted(all_food, key=lambda f: abs(f[0] - start_pos[0]) + abs(f[1] - start_pos[1]))
+            sorted_food = sorted(all_food, key=lambda f: self.manhattan_distance(f, start_pos))
             
             # Find a path to the closest reachable food
             path = []
@@ -209,6 +210,10 @@ class SearchAgent:
                     path = self.dfs_search(start_pos, food, walls, grid_size)
                 elif self.active_algo == 'UCS':
                     path = self.ucs_search(start_pos, food, walls, grid_size)
+                elif self.active_algo == 'AStar':
+                    path = self.astar_search(start_pos, food, walls, grid_size)
+                elif self.active_algo == 'A*':
+                    path = self.astar_search(start_pos, food, walls, grid_size)
                 
                 if path:
                     self.plan = path
@@ -306,3 +311,49 @@ class SearchAgent:
         return []
 
 
+    def manhattan_distance(self, pos, goal):
+        """Calculate the Manhattan distance between two positions."""
+        return abs(pos[0] - goal[0]) + abs(pos[1] - goal[1])
+
+    def euclidean_distance(self, pos, goal):
+        """Calculate the Euclidean distance between two positions."""
+        return math.sqrt((pos[0] - goal[0]) ** 2 + (pos[1] - goal[1]) ** 2)
+
+
+    def astar_search(self, start_pos, goal_pos, walls, grid_size):
+        """A* search algorithm implementation."""
+        start = tuple(start_pos)
+        goal = tuple(goal_pos)
+        width, height = grid_size
+
+        # Priority queue elements: (f_cost, g_cost, current_pos, path_taken)
+        pq = []
+        reached_states = set()
+        g_cost = 0
+        h_cost = self.manhattan_distance(start, goal)
+        f_cost = g_cost + h_cost
+        heapq.heappush(pq, (f_cost, g_cost, start, []))
+
+        while pq:
+            _, current_g_cost, current_pos, path_taken = heapq.heappop(pq)
+            if current_pos == goal:
+                return path_taken
+
+            if current_pos in reached_states:
+                continue
+
+            reached_states.add(current_pos)
+            x, y = current_pos
+            for action, (dx, dy) in [('Up', (0, 1)), ('Down', (0, -1)), ('Left', (-1, 0)), ('Right', (1, 0))]:
+                nxt = (x + dx, y + dy)
+                if not (0 <= nxt[0] < width and 0 <= nxt[1] < height):
+                    continue
+                if nxt in walls or nxt in reached_states:
+                    continue
+
+                g_new = current_g_cost + 1
+                h_new = self.manhattan_distance(nxt, goal)
+                f_new = g_new + h_new
+                heapq.heappush(pq, (f_new, g_new, nxt, path_taken + [action]))
+
+        return []
